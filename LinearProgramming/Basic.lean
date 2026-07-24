@@ -2,28 +2,27 @@
 Copyright (c) 2024. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 
-# Standard Form Equivalence for Linear Programs
+# Linear programming: forms, reductions, and the counted solver
 
-This file re-exports all LP-related definitions and theorems.
+This file re-exports the library.
 
-## Main Results
+## LP forms and reductions (over ℝ)
 
-* `StandardFormLP` - Definition of a linear program in standard form
-* `GeneralLP` - Definition of a general linear program
-* `minToMax_optimal_iff` - Step 1: Min/max equivalence
-* `geToLe_optimal_iff` - Step 2: Converting ≥ to ≤ constraints
-* `eqToLeq_optimal_iff` - Step 3: Converting = to ≤ constraints
-* `free_decomposition` - Step 4: Making variables nonnegative
-* `general_to_standard_form_equivalence` - Full equivalence theorem
+* `StandardFormLP`, `GeneralLP` — LP form definitions
+* `general_to_standard_form_equivalence` — form equivalences
+* `ReducedForm`, `fullRowRank`, `rowReduceStandardForm`, `fullReduction`
+  — row reduction to reduced form
 
-## Reduction to Reduced Form
+## The paper's algorithm (over any linearly ordered field)
 
-* `ReducedForm` - LP in reduced form after row reduction
-* `ReducedForm.feasible` - Feasibility predicate for reduced form
-* `fullRowRank` - Full row rank predicate for matrices
-* `rowReduceStandardForm` - Row-reduces Standard Form LP to Reduced Form
-* `fullReduction` - Full reduction from inequality form to reduced form
-* `fullReduction_correct` - Correctness theorem for the full reduction
+* `Core` — the closed-form theory: Gram matrix invertibility, the
+  projection `P_B`, the homogeneous candidate of eq. (11)/(12), the
+  Lagrange system, and the ray argument
+* `Cost` — the operation-counting model `Counted` (field operations)
+* `Elimination` — counted Gauss–Jordan: `cSolve`, sound, complete, and
+  within `2 s³ + 3 s² + s` operations
+* `Algorithm` — the end-to-end computable algorithm `solveNonneg` with
+  the explicit polynomial bound `cost ≤ 24 (m + n)³`
 -/
 
 import LinearProgramming.Defs
@@ -33,4 +32,7 @@ import LinearProgramming.NonnegConstraint
 import LinearProgramming.Equivalence
 import LinearProgramming.RowOperations
 import LinearProgramming.Reduction
-import LinearProgramming.Preprocess
+import LinearProgramming.Core
+import LinearProgramming.Cost
+import LinearProgramming.Elimination
+import LinearProgramming.Algorithm

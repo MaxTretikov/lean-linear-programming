@@ -1,40 +1,42 @@
 # lean-linear-programming
 
-Lean formalization of a strongly polynomial feasibility method for linear programming,
-including reduction to standard/reduced form, cone construction, and complexity bounds.
+Lean 4 + mathlib formalization of the linear-programming side of the
+paper "A Polynomial Method for Solving the Linear Programming Problem
+and Systems of Linear Inequalities": LP forms and reductions, the
+closed-form theory of the paper's algorithm over an arbitrary linearly
+ordered field, and a **computable, operation-counted implementation**
+with a proved polynomial bound.
 
-## Preprocessing and assumption removal
+Unlike the previous iteration of this development, no solver oracle is
+assumed anywhere: the algorithm itself is implemented and its cost and
+correctness are theorems.
 
-The algorithmic method assumes (i) the constraint equations are linearly independent and
-(ii) the cone defined by the homogeneous constraints has a strict interior point in the
-nonnegative orthant. Strict interior is **not** assumed for the original system; relative
-interior is the right notion there. The preprocessing pipeline formalizes these assumptions,
-removes inactive coordinates, and only then proves strict interior for the reduced cone.
+## Layout
 
-1) Row-basis reduction (constraint independence)
-- Replace the constraint matrix by a row-basis matrix with the same row span.
-- This preserves the feasible cone while guaranteeing linear independence of rows.
-- Formalized via `rowBasisMat` and `preRowBasis`, with the independence lemma
-  `preMatrix_constraintsIndependent` in `ninth/proof/Proof/Preprocess.lean`.
+| File | Content |
+|---|---|
+| `LinearProgramming/Core.lean` | Field-generic core (`{K} [Field K] [LinearOrder K] [IsStrictOrderedRing K]`): Gram matrix `B Bᵀ` invertibility, projection `P_B` (solves the system, minimum norm, reduction (13)/(14)), the homogeneous candidate of eq. (11)/(12) and its sign analysis, the Lagrange system (5)–(11), the ray-argument Theorem. Instantiated at `ℝ` by `../proof` and at `ℚ` below. |
+| `LinearProgramming/Cost.lean` | The cost model: `Counted α` — a value plus the number of field operations used to compute it. Only the four primitives `cAdd/cSub/cMul/cDiv` carry cost; counted dot product (`2k`), mat-vec (`2rk`), mat-mul (`2rsk`). |
+| `LinearProgramming/Elimination.lean` | Counted Gauss–Jordan `cSolve` with partial pivoting: sound (`cSolve_sound`), complete for invertible matrices (`cSolve_complete`), computes `M⁻¹ *ᵥ b` (`cSolve_val_inv`), and uses at most `2s³ + 3s² + s` operations (`cost_cSolve`). |
+| `LinearProgramming/Algorithm.lean` | The end-to-end algorithm `solveNonneg`: Gram matrix, two Gauss–Jordan solves, candidate, sign check, ray step. Sound (`solveNonneg_sound`), complete whenever the paper's verification step succeeds (`solveNonneg_complete`), and **polynomial-time in the arithmetic model**: `cost_solveNonneg_poly : cost ≤ 24 (m + n)³` (exact count in `cost_solveNonneg`). |
+| `LinearProgramming/Demo.lean` | Runnable `#eval` example over `ℚ`: solves `[[1, -1]] x = [1], x ≥ 0`, returning `x = (1, 0)` in exactly 28 field operations. |
+| `LinearProgramming/Defs.lean`, `MinToMax.lean`, `SwapInequalities.lean`, `NonnegConstraint.lean`, `Equivalence.lean`, `RowOperations.lean`, `Reduction.lean` | The pre-existing LP form zoo and reduction pipeline over `ℝ` (general LP → standard form → reduced form), kept as the forms-and-reductions concern of the library. |
 
-2) Facial reduction by active coordinates (strict interior)
-- A coordinate `i` is active if there exists a feasible cone point with `y_i >= 1`.
-- We determine active coordinates by running a strongly polynomial feasibility solver
-  on the cone system augmented with `y_i >= 1` (`coneIneqWithLowerBound`).
-- Inactive coordinates are provably zero on every feasible point, so we project to the
-  active coordinates using `reduceMatrix` without changing feasibility.
-- The reduced cone admits a strict interior point (all coordinates strictly positive),
-  proved in `exists_strict_interior_of_active` and lifted to the preprocessed system by
-  `preMatrix_exists_strict_interior`. For the original cone, relative interior lemmas
-  are used instead; strict interior only appears **after** active-coordinate reduction.
+## Cost model
 
-3) Polynomial cost bounds
-- The preprocessing interface `FeasibilityPreprocessor` in
-  `LinearProgramming/Preprocess.lean` records soundness, completeness, and explicit
-  polynomial cost bounds for both running time and output size.
-- The combined preprocess+solve pipeline has a formal polynomial cost bound and
-  preserves feasibility (`preprocessSolve_sound` / `preprocessSolve_complete`).
+`cost` counts **field operations** (add, subtract, multiply, divide) —
+the arithmetic-complexity model used by the paper's `O((mn)³)` claim.
+Comparisons, swaps, and index bookkeeping are free. The count is honest
+by construction: the only `Counted` constructors with nonzero cost are
+the four scalar primitives, and every composite operation is assembled
+from them.
 
-With these steps, the inputs to the cone-construction algorithm satisfy the method
-assumptions by construction, so correctness and complexity theorems apply without
-additional hypotheses.
+## Build
+
+```
+lake build
+```
+
+Depends on mathlib (pinned `v4.27.0`) and the sibling
+`../lean-linear-algebra-helpers` (used by the legacy `ℝ` reduction
+pipeline only).
