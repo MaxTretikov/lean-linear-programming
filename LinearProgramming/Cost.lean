@@ -30,7 +30,8 @@ def pure (a : α) : Counted α := ⟨a, 0⟩
 
 /-- Sequencing adds costs. -/
 def bind (x : Counted α) (f : α → Counted β) : Counted β :=
-  ⟨(f x.val).val, x.cost + (f x.val).cost⟩
+  let y := f x.val
+  ⟨y.val, x.cost + y.cost⟩
 
 instance : Monad Counted where
   pure := pure

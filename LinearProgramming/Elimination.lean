@@ -2,7 +2,7 @@
 Counted Gauss–Jordan elimination.
 
 `cSolve M b` solves the square system `M y = b` by Gauss–Jordan
-elimination with partial pivoting, in the `Counted` cost model: every
+elimination with row-interchange pivot search (first nonzero pivot), in the `Counted` cost model: every
 field operation is accounted for through the primitives of
 `LinearProgramming.Cost`, and the total cost is at most
 `2 s³ + 3 s² + s` operations (`cSolve_cost`).
