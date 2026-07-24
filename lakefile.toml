@@ -18,5 +18,9 @@ rev = "v4.27.0"
 name = "LinearAlgebraHelpers"
 path = "https://github.com/MaxTretikov/lean-linear-algebra-helpers.git"
 
+[[require]]
+name = "PolyhedralGeometry"
+path = "../lean-polyhedral-geometry"
+
 [[lean_lib]]
 name = "LinearProgramming"

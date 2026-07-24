@@ -436,6 +436,54 @@ def rowSet {m p : ℕ} (B : Mat m p) : Set (Vec p) :=
 def rowSpan {m p : ℕ} (B : Mat m p) : Submodule ℝ (Vec p) :=
   Submodule.span ℝ (rowSet B)
 
+lemma inner_rowSet_mulVec {m p : ℕ} (B : Mat m p) (y : Vec p) (i : Fin m) :
+    inner (𝕜 := ℝ) (WithLp.toLp 2 (B i)) y = (B *ᵥ y.ofLp) i := by
+  -- `Vec` is the Euclidean space over `Fin p`, so `inner` is the dot product.
+  simp [Matrix.mulVec, inner, dotProduct, mul_comm]
+
+lemma mulVec_eq_zero_iff_mem_rowSpan_orthogonal {m p : ℕ} (B : Mat m p) (y : Vec p) :
+    B.mulVec y = 0 ↔ y ∈ (rowSpan B)ᗮ := by
+  constructor
+  · intro h
+    refine (Submodule.mem_orthogonal (K := rowSpan B) y).2 ?_
+    intro u hu
+    refine Submodule.span_induction (p := fun u _ => inner (𝕜 := ℝ) u y = 0) ?mem ?zero ?add ?smul hu
+    · intro u hu
+      rcases hu with ⟨i, rfl⟩
+      have hi : (B *ᵥ y.ofLp) i = 0 := by
+        have := congrArg (fun f => f i) h
+        simpa using this
+      simpa [inner_rowSet_mulVec, EuclideanSpace.equiv] using hi
+    · simp
+    · intro u v hu hv hu' hv'
+      simp [inner_add_left, hu', hv']
+    · intro a u hu hu'
+      simp [inner_smul_left, hu']
+  · intro h
+    ext i
+    have hmem : ((EuclideanSpace.equiv (𝕜 := ℝ) (ι := Fin p)).symm (B i)) ∈ rowSpan B := by
+      exact Submodule.subset_span ⟨i, rfl⟩
+    have hinner :=
+      (Submodule.mem_orthogonal (K := rowSpan B) y).1 h _ hmem
+    have hi : (B *ᵥ y.ofLp) i = 0 := by
+      simpa [inner_rowSet_mulVec, EuclideanSpace.equiv] using hinner
+    simpa using hi
+
+lemma mulVec_eq_zero_iff_rowSpan_eq {m m' p : ℕ} {B : Mat m p} {B' : Mat m' p} {y : Vec p}
+    (h : rowSpan B = rowSpan B') :
+    B.mulVec y = 0 ↔ B'.mulVec y = 0 := by
+  constructor
+  · intro hB
+    have hy : y ∈ (rowSpan B)ᗮ :=
+      (mulVec_eq_zero_iff_mem_rowSpan_orthogonal (B := B) (y := y)).1 hB
+    have hy' : y ∈ (rowSpan B')ᗮ := by simpa [h] using hy
+    exact (mulVec_eq_zero_iff_mem_rowSpan_orthogonal (B := B') (y := y)).2 hy'
+  · intro hB
+    have hy : y ∈ (rowSpan B')ᗮ :=
+      (mulVec_eq_zero_iff_mem_rowSpan_orthogonal (B := B') (y := y)).1 hB
+    have hy' : y ∈ (rowSpan B)ᗮ := by simpa [h] using hy
+    exact (mulVec_eq_zero_iff_mem_rowSpan_orthogonal (B := B) (y := y)).2 hy'
+
 /-- A basis of the row space, viewed as constraint vectors in the ambient space. -/
 noncomputable def rowBasisFun {m p : ℕ} (B : Mat m p) :
     Module.Basis.ofVectorSpaceIndex ℝ (rowSpan B) → Vec p :=

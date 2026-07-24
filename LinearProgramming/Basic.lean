@@ -34,4 +34,3 @@ import LinearProgramming.Equivalence
 import LinearProgramming.RowOperations
 import LinearProgramming.Reduction
 import LinearProgramming.Preprocess
-import LinearProgramming.FacialReduction
